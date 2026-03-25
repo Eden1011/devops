@@ -17,6 +17,7 @@ permissions:
 
 env:
   ACR_NAME: ergoregistry.azurecr.io
+  ACR_SHORT: ergoregistry
   IMAGE_NAME: app-image-name
   RESOURCE_GROUP: ergo-resource-group
   CONTAINER_APP_NAME: app-microservice
@@ -89,6 +90,8 @@ jobs:
   push:
     runs-on: ubuntu-24.04
     needs: [scan, test]
+    permissions:
+      id-token: write
     steps:
       - name: Download artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c #v8.0.1
@@ -98,12 +101,15 @@ jobs:
       - name: Load image
         run: docker load -i image.tar
 
-      - name: Log in to ACR
-        uses: docker/login-action@b45d80f862d83dbcd57f89517bcf500b2ab88fb2 #v4.0.0
+      - name: Log in to Azure
+        uses: azure/login@532459ea530d8321f2fb9bb10d1e0bcf23869a43 #v3
         with:
-          registry: ${{ env.ACR_NAME }}
-          username: ${{ secrets.ACR_USERNAME }}
-          password: ${{ secrets.ACR_PASSWORD }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to ACR
+        run: az acr login --name ${{ env.ACR_SHORT }}
 
       - name: Push image to ACR
         run: |
@@ -115,11 +121,15 @@ jobs:
     runs-on: ubuntu-24.04
     needs: push
     environment: production
+    permissions:
+      id-token: write
     steps:
       - name: Log in to Azure
         uses: azure/login@532459ea530d8321f2fb9bb10d1e0bcf23869a43 #v3
         with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - name: Deploy to Container Apps
         uses: azure/container-apps-deploy-action@8dff69dac3367c32ceb2690d8f13adbeab462703 #v2
