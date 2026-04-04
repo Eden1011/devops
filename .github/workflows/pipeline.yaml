@@ -16,11 +16,11 @@ permissions:
   contents: read
 
 env:
-  ACR_NAME: ergoregistry.azurecr.io
-  ACR_SHORT: ergoregistry
+  ACR_NAME: ergocontainerregistry.azurecr.io
+  ACR_SHORT: ergocontainerregistry
   IMAGE_NAME: app-image-name
   RESOURCE_GROUP: ergo-resource-group
-  CONTAINER_APP_NAME: app-microservice
+  CONTAINER_APP_NAME: ergo-container-app
 
 jobs:
   build:
